@@ -1,8 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.dependencies import get_evaluation_repository
 from app.main import app
-from app.routers import webhooks
+from app.repositories.evaluation_repository import InMemoryEvaluationRepository
 
 client = TestClient(app)
 
@@ -16,12 +17,15 @@ VALID_PAYLOAD = {
 
 
 @pytest.fixture(autouse=True)
-def reset_in_memory_store():
-    # O armazenamento é um dict em nível de módulo (provisório até a 1.5),
-    # então precisa ser limpo entre testes para não vazar estado.
-    webhooks._received_evaluations.clear()
-    webhooks._idempotency_index.clear()
+def fresh_repository():
+    # Cada teste recebe seu próprio repositório em memória, via override da
+    # dependência do FastAPI, para não vazar estado entre testes. A instância
+    # é criada uma vez aqui e reaproveitada a cada chamada dentro do teste —
+    # se a lambda criasse uma nova a cada resolução, nunca haveria dedup.
+    repository = InMemoryEvaluationRepository()
+    app.dependency_overrides[get_evaluation_repository] = lambda: repository
     yield
+    app.dependency_overrides.pop(get_evaluation_repository, None)
 
 
 def test_receive_evaluation_returns_201_with_generated_id():

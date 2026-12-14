@@ -3,16 +3,13 @@ import json
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Header, Response, status
+from fastapi import APIRouter, Depends, Header, Response, status
 
+from app.dependencies import get_evaluation_repository
+from app.repositories.evaluation_repository import EvaluationRepository
 from app.schemas.evaluation import EvaluationRecord, EvaluationWebhookPayload
 
 router = APIRouter()
-
-# Armazenamento provisório em memória — será substituído por um repositório
-# formal na etapa 1.5.
-_received_evaluations: dict[str, EvaluationRecord] = {}
-_idempotency_index: dict[str, str] = {}  # idempotency_key -> id do registro
 
 
 def _compute_content_hash(payload: EvaluationWebhookPayload) -> str:
@@ -24,16 +21,17 @@ def _compute_content_hash(payload: EvaluationWebhookPayload) -> str:
 def receive_evaluation(
     payload: EvaluationWebhookPayload,
     response: Response,
+    repository: EvaluationRepository = Depends(get_evaluation_repository),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> EvaluationRecord:
     # Sem header explícito, dois corpos idênticos devem ser tratados como o
     # mesmo evento — por isso o hash do conteúdo é usado como fallback.
     key = idempotency_key or _compute_content_hash(payload)
 
-    existing_id = _idempotency_index.get(key)
-    if existing_id is not None:
+    existing = repository.get_by_idempotency_key(key)
+    if existing is not None:
         response.status_code = status.HTTP_200_OK
-        return _received_evaluations[existing_id]
+        return existing
 
     record = EvaluationRecord(
         id=str(uuid.uuid4()),
@@ -41,8 +39,7 @@ def receive_evaluation(
         idempotency_key=key,
         **payload.model_dump(),
     )
-    _received_evaluations[record.id] = record
-    _idempotency_index[key] = record.id
+    repository.save(record)
 
     response.status_code = status.HTTP_201_CREATED
     return record
