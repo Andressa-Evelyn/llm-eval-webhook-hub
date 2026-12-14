@@ -1,0 +1,16 @@
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class EvaluationWebhookPayload(BaseModel):
+    """Formato esperado no corpo de POST /webhooks/llm-evaluations."""
+
+    prompt: str = Field(..., min_length=1, description="Pergunta ou instrução enviada ao modelo")
+    reference: str | None = Field(
+        default=None, description="Resposta de referência/gabarito, quando houver"
+    )
+    model_response: str = Field(..., min_length=1, description="Resposta gerada pelo modelo")
+    model_name: str = Field(..., min_length=1, description="Identificador do modelo que gerou a resposta")
+    latency_ms: int = Field(..., ge=0, description="Latência da chamada ao modelo, em milissegundos")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Metadados adicionais livres")
