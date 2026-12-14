@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -14,3 +15,10 @@ class EvaluationWebhookPayload(BaseModel):
     model_name: str = Field(..., min_length=1, description="Identificador do modelo que gerou a resposta")
     latency_ms: int = Field(..., ge=0, description="Latência da chamada ao modelo, em milissegundos")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Metadados adicionais livres")
+
+
+class EvaluationRecord(EvaluationWebhookPayload):
+    """Payload recebido, já com o identificador e o horário de recebimento atribuídos pela API."""
+
+    id: str
+    received_at: datetime
