@@ -22,3 +22,4 @@ class EvaluationRecord(EvaluationWebhookPayload):
 
     id: str
     received_at: datetime
+    idempotency_key: str

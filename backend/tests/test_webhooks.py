@@ -1,6 +1,8 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.routers import webhooks
 
 client = TestClient(app)
 
@@ -13,6 +15,15 @@ VALID_PAYLOAD = {
 }
 
 
+@pytest.fixture(autouse=True)
+def reset_in_memory_store():
+    # O armazenamento é um dict em nível de módulo (provisório até a 1.5),
+    # então precisa ser limpo entre testes para não vazar estado.
+    webhooks._received_evaluations.clear()
+    webhooks._idempotency_index.clear()
+    yield
+
+
 def test_receive_evaluation_returns_201_with_generated_id():
     response = client.post("/webhooks/llm-evaluations", json=VALID_PAYLOAD)
 
@@ -20,6 +31,7 @@ def test_receive_evaluation_returns_201_with_generated_id():
     body = response.json()
     assert body["id"]
     assert body["received_at"]
+    assert body["idempotency_key"]
     assert body["prompt"] == VALID_PAYLOAD["prompt"]
     assert body["model_response"] == VALID_PAYLOAD["model_response"]
 
@@ -32,10 +44,35 @@ def test_receive_evaluation_with_invalid_payload_returns_422():
     assert response.status_code == 422
 
 
-def test_each_request_currently_generates_a_different_id():
-    # Reentregas do mesmo evento ainda não são deduplicadas — isso é
-    # endereçado na etapa 1.4 (idempotência).
+def test_same_payload_without_header_is_deduplicated_by_content_hash():
     first = client.post("/webhooks/llm-evaluations", json=VALID_PAYLOAD)
     second = client.post("/webhooks/llm-evaluations", json=VALID_PAYLOAD)
 
-    assert first.json()["id"] != second.json()["id"]
+    assert first.status_code == 201
+    assert second.status_code == 200
+    assert second.json()["id"] == first.json()["id"]
+
+
+def test_different_payload_without_header_is_not_deduplicated():
+    different_payload = {**VALID_PAYLOAD, "model_response": "Resposta completamente diferente."}
+
+    first = client.post("/webhooks/llm-evaluations", json=VALID_PAYLOAD)
+    second = client.post("/webhooks/llm-evaluations", json=different_payload)
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+    assert second.json()["id"] != first.json()["id"]
+
+
+def test_same_idempotency_key_header_deduplicates_even_with_different_payload():
+    headers = {"Idempotency-Key": "retry-abc123"}
+    different_payload = {**VALID_PAYLOAD, "model_response": "Resposta completamente diferente."}
+
+    first = client.post("/webhooks/llm-evaluations", json=VALID_PAYLOAD, headers=headers)
+    second = client.post("/webhooks/llm-evaluations", json=different_payload, headers=headers)
+
+    assert first.status_code == 201
+    assert second.status_code == 200
+    assert second.json()["id"] == first.json()["id"]
+    # A resposta reentregue é a que foi salva originalmente, não a nova.
+    assert second.json()["model_response"] == VALID_PAYLOAD["model_response"]
