@@ -1,0 +1,257 @@
+<title>Webhook de Avaliações</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --ink: #20242e;
+    --muted: #837a69;
+    --line: #dcd6c9;
+    --accent: #b5651d;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15171c;
+      --surface: #1b1e25;
+      --ink: #ece9df;
+      --muted: #988e7c;
+      --line: #32343d;
+      --accent: #e2984f;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15171c;
+    --surface: #1b1e25;
+    --ink: #ece9df;
+    --muted: #988e7c;
+    --line: #32343d;
+    --accent: #e2984f;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    padding: 2.5rem 1.25rem 3.5rem;
+  }
+
+  .page {
+    max-width: 880px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+
+  h1 {
+    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem);
+    font-weight: 600;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .intro {
+    max-width: 62ch;
+    color: var(--ink);
+    opacity: 0.88;
+    line-height: 1.55;
+    margin: 0;
+  }
+
+  .intro code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.92em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.05em 0.35em;
+  }
+
+  figure {
+    margin: 0.5rem 0 0;
+  }
+
+  .diagram-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    padding: 0.75rem 0.5rem;
+  }
+
+  svg.flow {
+    display: block;
+    width: 880px;
+    max-width: none;
+    height: auto;
+    color: var(--ink);
+  }
+
+  .lbl {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+  }
+
+  .lbl-mono {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+  }
+
+  figcaption {
+    margin-top: 0.85rem;
+    font-size: 0.92rem;
+    color: var(--muted);
+    line-height: 1.55;
+    max-width: 68ch;
+  }
+
+  figcaption strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  @media (max-width: 520px) {
+    body { padding: 1.75rem 1rem 3rem; }
+  }
+</style>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+
+<div class="page">
+  <div class="eyebrow">backend/app/routers/webhooks.py</div>
+  <h1>Fluxo do webhook de avaliações</h1>
+  <p class="intro">
+    O que acontece entre o <code>POST /webhooks/llm-evaluations</code> chegar e a API responder —
+    incluindo o atalho que evita salvar o mesmo evento duas vezes.
+  </p>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg class="flow" viewBox="0 0 920 660" role="img" aria-label="Fluxograma em três raias — Cliente, API FastAPI e Repositório — mostrando o POST chegando, a validação do payload, o cálculo da chave de idempotência, a consulta ao repositório e as três respostas possíveis: 422 quando o payload é inválido, 200 OK quando a chave já existe (reaproveitando o registro salvo) e 201 Created quando é um evento novo.">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"></path>
+          </marker>
+          <marker id="arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path>
+          </marker>
+        </defs>
+
+        <!-- lane headers -->
+        <text x="140" y="38" text-anchor="middle" class="lbl" font-size="11" letter-spacing="1" fill="var(--muted)">CLIENTE</text>
+        <text x="480" y="38" text-anchor="middle" class="lbl" font-size="11" letter-spacing="1" fill="var(--muted)">API · FASTAPI</text>
+        <text x="800" y="38" text-anchor="middle" class="lbl" font-size="11" letter-spacing="1" fill="var(--muted)">REPOSITÓRIO</text>
+
+        <!-- lane dividers -->
+        <line x1="308" y1="60" x2="308" y2="642" stroke="var(--line)" stroke-width="1"></line>
+        <line x1="652" y1="60" x2="652" y2="642" stroke="var(--line)" stroke-width="1"></line>
+
+        <!-- N1 start -->
+        <rect x="32" y="75" width="216" height="54" rx="27" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="140" y="97" text-anchor="middle" class="lbl-mono" font-size="11">POST /webhooks/llm-evaluations</text>
+        <text x="140" y="112" text-anchor="middle" class="lbl" font-size="9.5" fill="var(--muted)">header Idempotency-Key + corpo JSON</text>
+
+        <!-- A1 -->
+        <line x1="248" y1="102" x2="371" y2="102" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+        <text x="309" y="92" text-anchor="middle" class="lbl" font-size="9.5" fill="var(--muted)">requisição</text>
+
+        <!-- N2 validate -->
+        <rect x="375" y="75" width="210" height="54" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="480" y="97" text-anchor="middle" class="lbl" font-size="12">Valida payload</text>
+        <text x="480" y="113" text-anchor="middle" class="lbl" font-size="10.5" fill="var(--muted)">(Pydantic)</text>
+
+        <!-- A2 -->
+        <line x1="480" y1="129" x2="480" y2="163" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+
+        <!-- N3 diamond valido? -->
+        <polygon points="480,168 558,206 480,244 402,206" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></polygon>
+        <text x="480" y="210" text-anchor="middle" class="lbl" font-size="11">JSON válido?</text>
+
+        <!-- A3 -> 422 -->
+        <line x1="402" y1="206" x2="239" y2="206" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+        <text x="320" y="196" text-anchor="middle" class="lbl" font-size="9.5" fill="var(--muted)">não</text>
+
+        <!-- N4 422 -->
+        <rect x="45" y="181" width="190" height="50" rx="25" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="140" y="202" text-anchor="middle" class="lbl-mono" font-size="12" font-weight="500">422</text>
+        <text x="140" y="217" text-anchor="middle" class="lbl" font-size="9.5" fill="var(--muted)">Unprocessable Entity</text>
+
+        <!-- A4 sim -->
+        <line x1="480" y1="244" x2="480" y2="278" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+        <text x="494" y="265" text-anchor="start" class="lbl" font-size="9.5" fill="var(--muted)">sim</text>
+
+        <!-- N5 compute key -->
+        <rect x="367" y="282" width="226" height="56" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="480" y="305" text-anchor="middle" class="lbl" font-size="12">Calcula a chave</text>
+        <text x="480" y="321" text-anchor="middle" class="lbl" font-size="9.5" fill="var(--muted)">header ou hash SHA-256 do payload</text>
+
+        <!-- N6 index -->
+        <rect x="706" y="282" width="188" height="56" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="800" y="305" text-anchor="middle" class="lbl" font-size="12">Índice de</text>
+        <text x="800" y="321" text-anchor="middle" class="lbl" font-size="12">idempotência</text>
+
+        <!-- A5 -->
+        <line x1="593" y1="310" x2="702" y2="310" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+        <text x="649" y="298" text-anchor="middle" class="lbl-mono" font-size="9">get_by_idempotency_key</text>
+
+        <!-- A6 elbow back to diamond -->
+        <polyline points="800,338 800,414 564,414" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></polyline>
+        <text x="710" y="404" text-anchor="middle" class="lbl" font-size="9.5" fill="var(--muted)">registro?</text>
+
+        <!-- N7 diamond existe? (accent) -->
+        <polygon points="480,376 558,414 480,452 402,414" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.75"></polygon>
+        <text x="480" y="418" text-anchor="middle" class="lbl" font-size="11" fill="var(--accent)" font-weight="500">Já existe?</text>
+
+        <!-- A7 sim -> 200 (accent) -->
+        <line x1="402" y1="414" x2="247" y2="414" stroke="var(--accent)" stroke-width="1.75" marker-end="url(#arrow-accent)"></line>
+        <text x="320" y="404" text-anchor="middle" class="lbl" font-size="9.5" fill="var(--accent)">sim</text>
+
+        <!-- N8 200 OK (accent) -->
+        <rect x="37" y="387" width="206" height="54" rx="27" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.75"></rect>
+        <text x="140" y="409" text-anchor="middle" class="lbl-mono" font-size="12" font-weight="500" fill="var(--accent)">200 OK</text>
+        <text x="140" y="424" text-anchor="middle" class="lbl" font-size="9.5" fill="var(--muted)">registro existente — sem duplicar</text>
+
+        <!-- A8 não -->
+        <line x1="480" y1="452" x2="480" y2="486" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+        <text x="494" y="473" text-anchor="start" class="lbl" font-size="9.5" fill="var(--muted)">não</text>
+
+        <!-- N9 create record -->
+        <rect x="367" y="490" width="226" height="56" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="480" y="513" text-anchor="middle" class="lbl" font-size="12">Cria o registro</text>
+        <text x="480" y="529" text-anchor="middle" class="lbl" font-size="9.5" fill="var(--muted)">uuid4 + timestamp</text>
+
+        <!-- N10 saved -->
+        <rect x="706" y="490" width="188" height="56" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="800" y="513" text-anchor="middle" class="lbl" font-size="12">Registros</text>
+        <text x="800" y="529" text-anchor="middle" class="lbl" font-size="12">salvos</text>
+
+        <!-- A9 -->
+        <line x1="593" y1="518" x2="702" y2="518" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+        <text x="649" y="506" text-anchor="middle" class="lbl-mono" font-size="9.5">save(record)</text>
+
+        <!-- A10 elbow to 201 -->
+        <polyline points="480,546 480,622 253,622" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></polyline>
+        <text x="365" y="612" text-anchor="middle" class="lbl" font-size="9.5" fill="var(--muted)">resposta</text>
+
+        <!-- N11 201 -->
+        <rect x="27" y="595" width="226" height="54" rx="27" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="140" y="617" text-anchor="middle" class="lbl-mono" font-size="12" font-weight="500">201 Created</text>
+        <text x="140" y="632" text-anchor="middle" class="lbl" font-size="9.5" fill="var(--muted)">novo registro salvo</text>
+      </svg>
+    </div>
+    <figcaption>
+      O caminho em <strong>âmbar</strong> é o atalho de idempotência: quando a chave (header ou hash
+      do payload) já foi vista, a API nem chega a criar um registro novo — devolve direto o que já
+      estava salvo, com <code>200 OK</code> em vez de <code>201 Created</code>.
+    </figcaption>
+  </figure>
+</div>
