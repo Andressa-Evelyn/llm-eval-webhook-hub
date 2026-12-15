@@ -40,6 +40,43 @@ def test_receive_evaluation_returns_201_with_generated_id():
     assert body["model_response"] == VALID_PAYLOAD["model_response"]
 
 
+def test_receive_evaluation_runs_pipeline_and_returns_classification():
+    # Referência igual à resposta → similaridade máxima, garante "aprovado"
+    # independente dos thresholds (o foco aqui é testar a integração, não as
+    # regras de classificação em si — isso já está coberto em test_classification.py).
+    payload = {**VALID_PAYLOAD, "reference": VALID_PAYLOAD["model_response"]}
+    response = client.post("/webhooks/llm-evaluations", json=payload)
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["status"] == "aprovado"
+    assert body["quality_score"] == pytest.approx(1.0)
+    assert body["classification_reason"]
+    check_names = {check["name"] for check in body["objective_checks"]}
+    assert check_names == {
+        "not_empty",
+        "size_limit",
+        "latency_sla",
+        "expected_format",
+        "forbidden_patterns",
+    }
+    assert all(check["passed"] for check in body["objective_checks"])
+
+
+def test_receive_evaluation_with_forbidden_pattern_is_reprovado():
+    payload = {**VALID_PAYLOAD, "model_response": "Error: something went wrong"}
+
+    response = client.post("/webhooks/llm-evaluations", json=payload)
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["status"] == "reprovado"
+    assert any(
+        check["name"] == "forbidden_patterns" and not check["passed"]
+        for check in body["objective_checks"]
+    )
+
+
 def test_receive_evaluation_with_invalid_payload_returns_422():
     invalid_payload = {**VALID_PAYLOAD, "latency_ms": -1}
 

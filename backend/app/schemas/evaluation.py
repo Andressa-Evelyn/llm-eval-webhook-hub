@@ -20,9 +20,21 @@ class EvaluationWebhookPayload(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict, description="Metadados adicionais livres")
 
 
+class EvaluationCheckDetail(BaseModel):
+    """Resultado de uma checagem objetiva, exposto na resposta da API."""
+
+    name: str
+    passed: bool
+    reason: str
+
+
 class EvaluationRecord(EvaluationWebhookPayload):
-    """Payload recebido, já com o identificador e o horário de recebimento atribuídos pela API."""
+    """Payload recebido, já com identificador, horário e resultado da avaliação."""
 
     id: str
     received_at: datetime
     idempotency_key: str
+    status: Literal["aprovado", "revisar", "reprovado"]
+    quality_score: float = Field(..., ge=0.0, le=1.0)
+    objective_checks: list[EvaluationCheckDetail]
+    classification_reason: str

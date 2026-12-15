@@ -13,6 +13,10 @@ def _make_record(idempotency_key: str = "key-1") -> EvaluationRecord:
         model_response="A capital da França é Paris.",
         model_name="gpt-4o-mini",
         latency_ms=420,
+        status="aprovado",
+        quality_score=1.0,
+        objective_checks=[],
+        classification_reason="teste",
     )
 
 

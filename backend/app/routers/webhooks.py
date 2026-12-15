@@ -6,8 +6,11 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Header, Response, status
 
 from app.dependencies import get_evaluation_repository
+from app.evaluation.checks import run_objective_checks
+from app.evaluation.classification import classify
+from app.evaluation.quality import evaluate_quality
 from app.repositories.evaluation_repository import EvaluationRepository
-from app.schemas.evaluation import EvaluationRecord, EvaluationWebhookPayload
+from app.schemas.evaluation import EvaluationCheckDetail, EvaluationRecord, EvaluationWebhookPayload
 
 router = APIRouter()
 
@@ -33,10 +36,21 @@ def receive_evaluation(
         response.status_code = status.HTTP_200_OK
         return existing
 
+    objective_results = run_objective_checks(payload)
+    quality_result = evaluate_quality(payload)
+    classification = classify(objective_results, quality_result)
+
     record = EvaluationRecord(
         id=str(uuid.uuid4()),
         received_at=datetime.now(timezone.utc),
         idempotency_key=key,
+        status=classification.status,
+        quality_score=quality_result.score,
+        objective_checks=[
+            EvaluationCheckDetail(name=check.name, passed=check.passed, reason=check.reason)
+            for check in objective_results
+        ],
+        classification_reason=classification.reason,
         **payload.model_dump(),
     )
     repository.save(record)
