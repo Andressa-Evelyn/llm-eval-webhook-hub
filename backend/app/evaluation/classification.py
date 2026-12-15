@@ -31,8 +31,15 @@ class ClassificationResult:
 
 def classify(
     objective_checks: list[CheckResult],
-    quality: QualityResult,
+    quality: QualityResult | None,
 ) -> ClassificationResult:
+    """Combina checagens objetivas com o score de qualidade.
+
+    Quando alguma checagem objetiva falha, a avaliação de qualidade nem
+    precisa ter sido calculada — `quality` pode vir `None` (é o que o
+    endpoint do webhook faz: só chama `evaluate_quality` depois de saber que
+    todas as checagens passaram, pra não gastar o cálculo à toa).
+    """
     failed_checks = [check for check in objective_checks if not check.passed]
     if failed_checks:
         failed_names = ", ".join(check.name for check in failed_checks)
@@ -40,6 +47,9 @@ def classify(
             status="reprovado",
             reason=f"checagem(ns) objetiva(s) falharam: {failed_names}",
         )
+
+    if quality is None:
+        raise ValueError("quality é obrigatório quando todas as checagens objetivas passam")
 
     if quality.score >= QUALITY_APPROVED_THRESHOLD:
         return ClassificationResult(

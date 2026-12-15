@@ -77,6 +77,23 @@ def test_receive_evaluation_with_forbidden_pattern_is_reprovado():
     )
 
 
+def test_failed_objective_check_skips_quality_evaluation(monkeypatch):
+    # Checagem objetiva já falhou → não faz sentido calcular similaridade,
+    # então evaluate_quality nem deveria ser chamado.
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("evaluate_quality não deveria ser chamado quando uma checagem falhou")
+
+    monkeypatch.setattr("app.routers.webhooks.evaluate_quality", fail_if_called)
+    payload = {**VALID_PAYLOAD, "model_response": "Error: something went wrong"}
+
+    response = client.post("/webhooks/llm-evaluations", json=payload)
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["status"] == "reprovado"
+    assert body["quality_score"] is None
+
+
 def test_reprovado_evaluation_triggers_critical_alert(monkeypatch):
     calls = []
     monkeypatch.setenv("ALERT_WEBHOOK_URL", "https://discord.example/webhook")

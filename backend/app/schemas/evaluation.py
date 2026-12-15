@@ -35,6 +35,11 @@ class EvaluationRecord(EvaluationWebhookPayload):
     received_at: datetime
     idempotency_key: str
     status: Literal["aprovado", "revisar", "reprovado"]
-    quality_score: float = Field(..., ge=0.0, le=1.0)
+    quality_score: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description="Nulo quando alguma checagem objetiva falhou e a avaliação de qualidade foi pulada",
+    )
     objective_checks: list[EvaluationCheckDetail]
     classification_reason: str

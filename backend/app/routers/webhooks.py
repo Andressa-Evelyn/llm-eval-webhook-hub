@@ -38,7 +38,11 @@ def receive_evaluation(
         return existing
 
     objective_results = run_objective_checks(payload)
-    quality_result = evaluate_quality(payload)
+    any_check_failed = any(not check.passed for check in objective_results)
+
+    # Se alguma checagem objetiva já falhou, o resultado é reprovado de
+    # qualquer forma — não faz sentido gastar o cálculo de similaridade.
+    quality_result = None if any_check_failed else evaluate_quality(payload)
     classification = classify(objective_results, quality_result)
 
     record = EvaluationRecord(
@@ -46,7 +50,7 @@ def receive_evaluation(
         received_at=datetime.now(timezone.utc),
         idempotency_key=key,
         status=classification.status,
-        quality_score=quality_result.score,
+        quality_score=quality_result.score if quality_result is not None else None,
         objective_checks=[
             EvaluationCheckDetail(name=check.name, passed=check.passed, reason=check.reason)
             for check in objective_results

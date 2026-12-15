@@ -1,3 +1,5 @@
+import pytest
+
 from app.evaluation.checks import CheckResult
 from app.evaluation.classification import (
     QUALITY_APPROVED_THRESHOLD,
@@ -64,3 +66,19 @@ def test_multiple_failed_checks_are_all_named_in_reason():
     assert result.status == "reprovado"
     assert "not_empty" in result.reason
     assert "latency_sla" in result.reason
+
+
+def test_failed_check_is_reprovado_even_without_quality_result():
+    # Uso real do endpoint: se uma checagem já falhou, evaluate_quality nem é
+    # chamado, então quality chega como None.
+    checks = ALL_CHECKS_PASS[:-1] + [
+        CheckResult(name="forbidden_patterns", passed=False, reason="padrão proibido")
+    ]
+    result = classify(checks, None)
+    assert result.status == "reprovado"
+    assert "forbidden_patterns" in result.reason
+
+
+def test_missing_quality_with_all_checks_passing_raises():
+    with pytest.raises(ValueError):
+        classify(ALL_CHECKS_PASS, None)
