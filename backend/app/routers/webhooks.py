@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Header, Response, status
 
+from app.alerts import send_critical_alert
 from app.dependencies import get_evaluation_repository
 from app.evaluation.checks import run_objective_checks
 from app.evaluation.classification import classify
@@ -54,6 +55,7 @@ def receive_evaluation(
         **payload.model_dump(),
     )
     repository.save(record)
+    send_critical_alert(record)
 
     response.status_code = status.HTTP_201_CREATED
     return record

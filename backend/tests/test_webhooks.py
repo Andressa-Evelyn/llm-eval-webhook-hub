@@ -77,6 +77,38 @@ def test_receive_evaluation_with_forbidden_pattern_is_reprovado():
     )
 
 
+def test_reprovado_evaluation_triggers_critical_alert(monkeypatch):
+    calls = []
+    monkeypatch.setenv("ALERT_WEBHOOK_URL", "https://discord.example/webhook")
+    monkeypatch.setattr(
+        "app.alerts.httpx.post",
+        lambda url, json=None, timeout=None: calls.append({"url": url, "json": json}),
+    )
+    payload = {**VALID_PAYLOAD, "model_response": "Error: something went wrong"}
+
+    response = client.post("/webhooks/llm-evaluations", json=payload)
+
+    assert response.status_code == 201
+    assert len(calls) == 1
+    assert calls[0]["url"] == "https://discord.example/webhook"
+    assert calls[0]["json"]["status"] == "reprovado"
+
+
+def test_aprovado_evaluation_does_not_trigger_alert(monkeypatch):
+    calls = []
+    monkeypatch.setenv("ALERT_WEBHOOK_URL", "https://discord.example/webhook")
+    monkeypatch.setattr(
+        "app.alerts.httpx.post",
+        lambda url, json=None, timeout=None: calls.append({"url": url, "json": json}),
+    )
+    payload = {**VALID_PAYLOAD, "reference": VALID_PAYLOAD["model_response"]}
+
+    response = client.post("/webhooks/llm-evaluations", json=payload)
+
+    assert response.status_code == 201
+    assert calls == []
+
+
 def test_receive_evaluation_with_invalid_payload_returns_422():
     invalid_payload = {**VALID_PAYLOAD, "latency_ms": -1}
 
