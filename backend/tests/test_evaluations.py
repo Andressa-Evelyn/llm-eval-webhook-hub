@@ -88,6 +88,54 @@ def test_list_evaluations_filters_by_received_from_and_received_to():
     assert far_past_response.json()["total"] == 0
 
 
+def test_reprocess_evaluation_returns_404_when_not_found():
+    response = client.post("/evaluations/nao-existe/reprocess")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Avaliação não encontrada"}
+
+
+def test_reprocess_evaluation_recomputes_classification():
+    # Cria como reprovado (padrão proibido) e depois reprocessa com a mesma
+    # resposta: a classificação deve ser recalculada e continuar reprovado,
+    # mas vinda do pipeline reexecutado, não do valor salvo originalmente.
+    payload = {**VALID_PAYLOAD, "model_response": "Error: something went wrong"}
+    created = client.post("/webhooks/llm-evaluations", json=payload).json()
+    assert created["status"] == "reprovado"
+
+    response = client.post(f"/evaluations/{created['id']}/reprocess")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == created["id"]
+    assert body["status"] == "reprovado"
+    assert any(
+        check["name"] == "forbidden_patterns" and not check["passed"] for check in body["objective_checks"]
+    )
+
+
+def test_reprocess_evaluation_persists_the_updated_record():
+    payload = {**VALID_PAYLOAD, "reference": VALID_PAYLOAD["model_response"]}
+    created = client.post("/webhooks/llm-evaluations", json=payload).json()
+
+    client.post(f"/evaluations/{created['id']}/reprocess")
+    fetched = client.get(f"/evaluations/{created['id']}")
+
+    assert fetched.status_code == 200
+    assert fetched.json()["status"] == "aprovado"
+
+
+def test_reprocess_evaluation_keeps_id_and_received_at():
+    created = client.post("/webhooks/llm-evaluations", json=VALID_PAYLOAD).json()
+
+    response = client.post(f"/evaluations/{created['id']}/reprocess")
+
+    body = response.json()
+    assert body["id"] == created["id"]
+    assert body["received_at"] == created["received_at"]
+    assert body["idempotency_key"] == created["idempotency_key"]
+
+
 def test_list_evaluations_applies_limit_and_offset():
     for i in range(3):
         client.post(

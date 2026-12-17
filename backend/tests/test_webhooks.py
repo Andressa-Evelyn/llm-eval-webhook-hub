@@ -83,7 +83,7 @@ def test_failed_objective_check_skips_quality_evaluation(monkeypatch):
     def fail_if_called(*args, **kwargs):
         raise AssertionError("evaluate_quality não deveria ser chamado quando uma checagem falhou")
 
-    monkeypatch.setattr("app.routers.webhooks.evaluate_quality", fail_if_called)
+    monkeypatch.setattr("app.evaluation.pipeline.evaluate_quality", fail_if_called)
     payload = {**VALID_PAYLOAD, "model_response": "Error: something went wrong"}
 
     response = client.post("/webhooks/llm-evaluations", json=payload)
