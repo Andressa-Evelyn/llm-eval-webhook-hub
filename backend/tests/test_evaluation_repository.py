@@ -109,3 +109,20 @@ def test_list_applies_limit_and_offset():
     result = repository.list(limit=2, offset=1)
 
     assert [record.id for record in result] == ["eval-1", "eval-2"]
+
+
+def test_count_returns_zero_when_no_records():
+    repository = InMemoryEvaluationRepository()
+
+    assert repository.count() == 0
+
+
+def test_count_ignores_limit_and_offset_matches_all_filtered():
+    repository = InMemoryEvaluationRepository()
+    repository.save(_make_record(id="eval-1", idempotency_key="key-1", status="aprovado"))
+    repository.save(_make_record(id="eval-2", idempotency_key="key-2", status="reprovado"))
+    repository.save(_make_record(id="eval-3", idempotency_key="key-3", status="reprovado"))
+
+    assert repository.count() == 3
+    assert repository.count(status="reprovado") == 2
+    assert len(repository.list(status="reprovado", limit=1)) == 1

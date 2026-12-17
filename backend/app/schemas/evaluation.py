@@ -43,3 +43,12 @@ class EvaluationRecord(EvaluationWebhookPayload):
     )
     objective_checks: list[EvaluationCheckDetail]
     classification_reason: str
+
+
+class EvaluationListResponse(BaseModel):
+    """Resposta paginada de GET /evaluations."""
+
+    items: list[EvaluationRecord]
+    total: int
+    limit: int
+    offset: int

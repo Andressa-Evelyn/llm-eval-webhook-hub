@@ -30,6 +30,14 @@ class EvaluationRepository(ABC):
     ) -> list[EvaluationRecord]: ...
 
     @abstractmethod
+    def count(
+        self,
+        status: Literal["aprovado", "revisar", "reprovado"] | None = None,
+        received_from: datetime | None = None,
+        received_to: datetime | None = None,
+    ) -> int: ...
+
+    @abstractmethod
     def save(self, record: EvaluationRecord) -> None: ...
 
 
@@ -49,13 +57,11 @@ class InMemoryEvaluationRepository(EvaluationRepository):
     def get_by_id(self, id: str) -> EvaluationRecord | None:
         return self._records.get(id)
 
-    def list(
+    def _filtered(
         self,
-        status: Literal["aprovado", "revisar", "reprovado"] | None = None,
-        received_from: datetime | None = None,
-        received_to: datetime | None = None,
-        limit: int = 50,
-        offset: int = 0,
+        status: Literal["aprovado", "revisar", "reprovado"] | None,
+        received_from: datetime | None,
+        received_to: datetime | None,
     ) -> list[EvaluationRecord]:
         records = sorted(self._records.values(), key=lambda record: record.received_at, reverse=True)
 
@@ -66,7 +72,26 @@ class InMemoryEvaluationRepository(EvaluationRepository):
         if received_to is not None:
             records = [record for record in records if record.received_at <= received_to]
 
+        return records
+
+    def list(
+        self,
+        status: Literal["aprovado", "revisar", "reprovado"] | None = None,
+        received_from: datetime | None = None,
+        received_to: datetime | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[EvaluationRecord]:
+        records = self._filtered(status, received_from, received_to)
         return records[offset : offset + limit]
+
+    def count(
+        self,
+        status: Literal["aprovado", "revisar", "reprovado"] | None = None,
+        received_from: datetime | None = None,
+        received_to: datetime | None = None,
+    ) -> int:
+        return len(self._filtered(status, received_from, received_to))
 
     def save(self, record: EvaluationRecord) -> None:
         self._records[record.id] = record
