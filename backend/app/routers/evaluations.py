@@ -3,6 +3,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.alerts import send_critical_alert
 from app.dependencies import get_evaluation_repository
 from app.evaluation.pipeline import run_pipeline
 from app.repositories.evaluation_repository import EvaluationRepository
@@ -89,4 +90,5 @@ def reprocess_evaluation(
         }
     )
     repository.save(updated_record)
+    send_critical_alert(updated_record)
     return updated_record

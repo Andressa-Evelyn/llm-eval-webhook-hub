@@ -136,6 +136,42 @@ def test_reprocess_evaluation_keeps_id_and_received_at():
     assert body["idempotency_key"] == created["idempotency_key"]
 
 
+def test_reprocess_evaluation_triggers_critical_alert_when_reprovado(monkeypatch):
+    calls = []
+    monkeypatch.setenv("ALERT_WEBHOOK_URL", "https://discord.example/webhook")
+    monkeypatch.setattr(
+        "app.alerts.httpx.post",
+        lambda url, json=None, timeout=None: calls.append({"url": url, "json": json}),
+    )
+    payload = {**VALID_PAYLOAD, "model_response": "Error: something went wrong"}
+    created = client.post("/webhooks/llm-evaluations", json=payload).json()
+    # O POST original já alertou uma vez; limpa pra checar só o alerta do reprocess.
+    calls.clear()
+
+    response = client.post(f"/evaluations/{created['id']}/reprocess")
+
+    assert response.status_code == 200
+    assert len(calls) == 1
+    assert calls[0]["json"]["status"] == "reprovado"
+
+
+def test_reprocess_evaluation_does_not_trigger_alert_when_aprovado(monkeypatch):
+    calls = []
+    monkeypatch.setenv("ALERT_WEBHOOK_URL", "https://discord.example/webhook")
+    monkeypatch.setattr(
+        "app.alerts.httpx.post",
+        lambda url, json=None, timeout=None: calls.append({"url": url, "json": json}),
+    )
+    payload = {**VALID_PAYLOAD, "reference": VALID_PAYLOAD["model_response"]}
+    created = client.post("/webhooks/llm-evaluations", json=payload).json()
+    calls.clear()
+
+    response = client.post(f"/evaluations/{created['id']}/reprocess")
+
+    assert response.status_code == 200
+    assert calls == []
+
+
 def test_list_evaluations_applies_limit_and_offset():
     for i in range(3):
         client.post(
