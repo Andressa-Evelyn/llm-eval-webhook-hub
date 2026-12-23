@@ -1,7 +1,20 @@
 from datetime import datetime, timedelta, timezone
 
-from app.repositories.evaluation_repository import InMemoryEvaluationRepository
+import pytest
+
+from app.repositories.evaluation_repository import EvaluationRepository, InMemoryEvaluationRepository
 from app.schemas.evaluation import EvaluationRecord
+
+
+@pytest.fixture(params=["memory", "firestore"])
+def repository(request) -> EvaluationRepository:
+    """Testes de contrato: mesma suíte roda contra as duas implementações, pra
+    garantir que elas se comportam igual (ordenação, filtros, idempotência).
+    Pula o caso "firestore" quando o emulador não está disponível no ambiente
+    (ver firestore_emulator em conftest.py)."""
+    if request.param == "memory":
+        return InMemoryEvaluationRepository()
+    return request.getfixturevalue("firestore_repository")
 
 
 def _make_record(
@@ -25,14 +38,11 @@ def _make_record(
     )
 
 
-def test_get_by_idempotency_key_returns_none_when_not_found():
-    repository = InMemoryEvaluationRepository()
-
+def test_get_by_idempotency_key_returns_none_when_not_found(repository):
     assert repository.get_by_idempotency_key("unknown") is None
 
 
-def test_save_then_get_by_idempotency_key_returns_the_record():
-    repository = InMemoryEvaluationRepository()
+def test_save_then_get_by_idempotency_key_returns_the_record(repository):
     record = _make_record()
 
     repository.save(record)
@@ -40,14 +50,11 @@ def test_save_then_get_by_idempotency_key_returns_the_record():
     assert repository.get_by_idempotency_key("key-1") == record
 
 
-def test_get_by_id_returns_none_when_not_found():
-    repository = InMemoryEvaluationRepository()
-
+def test_get_by_id_returns_none_when_not_found(repository):
     assert repository.get_by_id("unknown") is None
 
 
-def test_save_then_get_by_id_returns_the_record():
-    repository = InMemoryEvaluationRepository()
+def test_save_then_get_by_id_returns_the_record(repository):
     record = _make_record()
 
     repository.save(record)
@@ -55,14 +62,11 @@ def test_save_then_get_by_id_returns_the_record():
     assert repository.get_by_id("eval-1") == record
 
 
-def test_list_returns_empty_when_no_records():
-    repository = InMemoryEvaluationRepository()
-
+def test_list_returns_empty_when_no_records(repository):
     assert repository.list() == []
 
 
-def test_list_orders_most_recent_first():
-    repository = InMemoryEvaluationRepository()
+def test_list_orders_most_recent_first(repository):
     now = datetime.now(timezone.utc)
     oldest = _make_record(id="eval-1", idempotency_key="key-1", received_at=now - timedelta(minutes=2))
     middle = _make_record(id="eval-2", idempotency_key="key-2", received_at=now - timedelta(minutes=1))
@@ -76,8 +80,7 @@ def test_list_orders_most_recent_first():
     assert [record.id for record in result] == ["eval-3", "eval-2", "eval-1"]
 
 
-def test_list_filters_by_status():
-    repository = InMemoryEvaluationRepository()
+def test_list_filters_by_status(repository):
     repository.save(_make_record(id="eval-1", idempotency_key="key-1", status="aprovado"))
     repository.save(_make_record(id="eval-2", idempotency_key="key-2", status="reprovado"))
 
@@ -86,8 +89,7 @@ def test_list_filters_by_status():
     assert [record.id for record in result] == ["eval-2"]
 
 
-def test_list_filters_by_received_from_and_received_to():
-    repository = InMemoryEvaluationRepository()
+def test_list_filters_by_received_from_and_received_to(repository):
     now = datetime.now(timezone.utc)
     repository.save(_make_record(id="eval-1", idempotency_key="key-1", received_at=now - timedelta(days=2)))
     repository.save(_make_record(id="eval-2", idempotency_key="key-2", received_at=now - timedelta(days=1)))
@@ -98,8 +100,7 @@ def test_list_filters_by_received_from_and_received_to():
     assert [record.id for record in result] == ["eval-3", "eval-2"]
 
 
-def test_list_applies_limit_and_offset():
-    repository = InMemoryEvaluationRepository()
+def test_list_applies_limit_and_offset(repository):
     now = datetime.now(timezone.utc)
     for i in range(5):
         repository.save(
@@ -111,14 +112,11 @@ def test_list_applies_limit_and_offset():
     assert [record.id for record in result] == ["eval-1", "eval-2"]
 
 
-def test_count_returns_zero_when_no_records():
-    repository = InMemoryEvaluationRepository()
-
+def test_count_returns_zero_when_no_records(repository):
     assert repository.count() == 0
 
 
-def test_count_ignores_limit_and_offset_matches_all_filtered():
-    repository = InMemoryEvaluationRepository()
+def test_count_ignores_limit_and_offset_matches_all_filtered(repository):
     repository.save(_make_record(id="eval-1", idempotency_key="key-1", status="aprovado"))
     repository.save(_make_record(id="eval-2", idempotency_key="key-2", status="reprovado"))
     repository.save(_make_record(id="eval-3", idempotency_key="key-3", status="reprovado"))
