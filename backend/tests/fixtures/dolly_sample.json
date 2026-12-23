@@ -1,0 +1,130 @@
+{
+  "source": {
+    "dataset": "databricks/databricks-dolly-15k",
+    "url": "https://huggingface.co/datasets/databricks/databricks-dolly-15k",
+    "license": "CC BY-SA 3.0",
+    "note": "Amostra fixa (etapa 4.4). `instruction`/`response` do dataset original mapeados para `prompt`/`reference`; `model_response` escrito à mão pra cobrir os três status (aprovado/revisar/reprovado) ao rodar pela pipeline de avaliação (app.evaluation.pipeline.run_pipeline)."
+  },
+  "samples": [
+    {
+      "id": "dolly-camels",
+      "category": "open_qa",
+      "expected_status": "aprovado",
+      "prompt": "Why can camels survive for long without water?",
+      "reference": "Camels use the fat in their humps to keep them filled with energy and hydration for long periods of time.",
+      "model_response": "Camels use the fat stored in their humps to keep themselves filled with energy and hydration for long periods of time."
+    },
+    {
+      "id": "dolly-olympic-gold",
+      "category": "open_qa",
+      "expected_status": "aprovado",
+      "prompt": "What individual has won the most Olympic gold medals in the history of the games?",
+      "reference": "Michael Phelps has won the most gold medals of all time with 23 golds.",
+      "model_response": "Michael Phelps has won the most Olympic gold medals of all time, with 23 golds."
+    },
+    {
+      "id": "dolly-netherlands-currency",
+      "category": "open_qa",
+      "expected_status": "aprovado",
+      "prompt": "What is the currency in use in the Netherlands?",
+      "reference": "The currency in use in the Netherlands is the euro.",
+      "model_response": "The currency used in the Netherlands is the euro."
+    },
+    {
+      "id": "dolly-bad-bunny-grammy",
+      "category": "open_qa",
+      "expected_status": "aprovado",
+      "prompt": "How many Grammy Awards has Bad Bunny won?",
+      "reference": "Bad Bunny has won 2 Grammy Awards and has been nominated for 6",
+      "model_response": "Bad Bunny has won 2 Grammy Awards and has been nominated for 6 more."
+    },
+    {
+      "id": "dolly-apple-varieties",
+      "category": "open_qa",
+      "expected_status": "aprovado",
+      "prompt": "What is the difference between a red delicious and a Granny Smith apple?",
+      "reference": "A red delicious apple is red and sweet whereas a Granny Smith apple is green and tart.",
+      "model_response": "A Red Delicious apple is red and sweet, whereas a Granny Smith apple is green and tart."
+    },
+    {
+      "id": "dolly-80s-comedies",
+      "category": "open_qa",
+      "expected_status": "revisar",
+      "prompt": "What are some of the best comedy movies of the 1980's?",
+      "reference": "Some of the best movies released in the 1980's are The Breakfast Club, The Goonies, Sixteen Candles, Ghostbusters and Back to the Future.",
+      "model_response": "Some great comedy movies from the 1980s include Ghostbusters and Back to the Future."
+    },
+    {
+      "id": "dolly-what-is-apple",
+      "category": "open_qa",
+      "expected_status": "revisar",
+      "prompt": "What is an apple?",
+      "reference": "An apple is an edible fruit produced by an apple tree. Apple trees are cultivated worldwide and are the most widely grown species in the genus Malus.",
+      "model_response": "An apple is an edible fruit that grows on apple trees, which are cultivated in many countries around the world."
+    },
+    {
+      "id": "dolly-share-capital",
+      "category": "general_qa",
+      "expected_status": "revisar",
+      "prompt": "What is Share capital in finance?",
+      "reference": "Share capital is the money invested directly in a company by its members (shareholders).",
+      "model_response": "Share capital is funds a company raises by selling ownership stakes to investors."
+    },
+    {
+      "id": "dolly-california-wine",
+      "category": "open_qa",
+      "expected_status": "revisar",
+      "prompt": "How much of American wine is produced in California?",
+      "reference": "California is responsibly for roughly 90% of American wine production",
+      "model_response": "California is responsible for a majority, around 90%, of wine production in the United States."
+    },
+    {
+      "id": "dolly-best-golfers",
+      "category": "open_qa",
+      "expected_status": "revisar",
+      "prompt": "Who are some of the most successful golfers in history?",
+      "reference": "Sam Snead, Tiger Woods, and Jack Nicklaus are the most successful golfers of all time with the top three most major championship wins.",
+      "model_response": "Tiger Woods and Jack Nicklaus are considered among the greatest golfers ever."
+    },
+    {
+      "id": "dolly-lilies-cats",
+      "category": "open_qa",
+      "expected_status": "reprovado",
+      "prompt": "Are lilies safe for cats?",
+      "reference": "No, lilies are toxic to cats if consumed and should not be kept in a household with cats",
+      "model_response": "I don't have enough information to answer that question."
+    },
+    {
+      "id": "dolly-got-episodes",
+      "category": "open_qa",
+      "expected_status": "reprovado",
+      "prompt": "Which episodes of season four of Game of Thrones did Michelle MacLaren direct?",
+      "reference": "She directed \"Oathkeeper\" and \"First of His Name\" the fourth and fifth episodes of season four, respectively.",
+      "model_response": "I'm not sure which episodes of that show she directed."
+    },
+    {
+      "id": "dolly-king-of-holland",
+      "category": "open_qa",
+      "expected_status": "reprovado",
+      "prompt": "Who became king of Holland in 1806?",
+      "reference": "William I of the Netherlands became king of Holland in 1806.",
+      "model_response": "I don't know I don't know I don't know the answer to this question."
+    },
+    {
+      "id": "dolly-water-weight",
+      "category": "open_qa",
+      "expected_status": "reprovado",
+      "prompt": "which weighs more, cold or hot water?",
+      "reference": "Cold water weighs more than hot water",
+      "model_response": "Hot water is heavier than cold water because heat adds extra mass to the liquid."
+    },
+    {
+      "id": "dolly-one-year",
+      "category": "open_qa",
+      "expected_status": "reprovado",
+      "prompt": "What is one year?",
+      "reference": "One Earth Year is the time it takes for one revolution of the Earth around the sun.",
+      "model_response": "Error: undefined value returned. Contact support at test@example.com for more info."
+    }
+  ]
+}
