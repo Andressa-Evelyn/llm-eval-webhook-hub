@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Literal
 
 from google.cloud import firestore
+from google.cloud.firestore_v1.base_query import FieldFilter
 
 from app.repositories.evaluation_repository import EvaluationRepository
 from app.schemas.evaluation import EvaluationRecord
@@ -20,7 +21,8 @@ class FirestoreEvaluationRepository(EvaluationRepository):
         self._collection = self._client.collection(collection_name)
 
     def get_by_idempotency_key(self, key: str) -> EvaluationRecord | None:
-        docs = list(self._collection.where("idempotency_key", "==", key).limit(1).stream())
+        query = self._collection.where(filter=FieldFilter("idempotency_key", "==", key)).limit(1)
+        docs = list(query.stream())
         if not docs:
             return None
         return self._to_record(docs[0])
@@ -39,11 +41,11 @@ class FirestoreEvaluationRepository(EvaluationRepository):
     ) -> firestore.Query:
         query: firestore.Query = self._collection
         if status is not None:
-            query = query.where("status", "==", status)
+            query = query.where(filter=FieldFilter("status", "==", status))
         if received_from is not None:
-            query = query.where("received_at", ">=", received_from)
+            query = query.where(filter=FieldFilter("received_at", ">=", received_from))
         if received_to is not None:
-            query = query.where("received_at", "<=", received_to)
+            query = query.where(filter=FieldFilter("received_at", "<=", received_to))
         return query
 
     def list(
