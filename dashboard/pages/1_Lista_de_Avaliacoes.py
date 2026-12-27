@@ -4,6 +4,11 @@ Tabela paginada consumindo GET /evaluations, com os mesmos filtros de status
 e intervalo de datas da API (etapa 3). O número da página atual fica em
 `st.session_state` pra sobreviver aos reruns do Streamlit a cada interação;
 trocar um filtro volta pra página 1, pra não ficar preso numa página vazia.
+
+Seleção de linha (etapa 6.4): `st.dataframe` com `selection_mode="single-row"`
+deixa escolher uma avaliação; o botão leva pra página de detalhe passando o
+`id` via query param, em vez de `st.session_state` (assim a URL do detalhe
+pode ser compartilhada/recarregada diretamente).
 """
 
 from __future__ import annotations
@@ -40,7 +45,18 @@ page = fetch_page(
 )
 
 st.caption(f"Página {page.page} de {page.total_pages} — {page.total} avaliação(ões)")
-st.dataframe(build_rows(page.items), width="stretch", hide_index=True)
+selection = st.dataframe(
+    build_rows(page.items),
+    width="stretch",
+    hide_index=True,
+    on_select="rerun",
+    selection_mode="single-row",
+)
+selected_rows = selection.selection.rows if selection else []
+selected_id = page.items[selected_rows[0]].id if selected_rows else None
+
+if st.button("Ver detalhes da selecionada", disabled=selected_id is None):
+    st.switch_page("pages/2_Detalhe_da_Avaliacao.py", query_params={"id": selected_id})
 
 col_prev, col_next = st.columns(2)
 if col_prev.button("◀ Anterior", disabled=page.page <= 1):
