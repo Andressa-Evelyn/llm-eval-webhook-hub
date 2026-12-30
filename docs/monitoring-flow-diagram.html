@@ -1,0 +1,267 @@
+<title>Monitoramento com Prometheus e Grafana (Etapa 8)</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --ink: #20242e;
+    --muted: #837a69;
+    --line: #dcd6c9;
+    --accent: #b5651d;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15171c;
+      --surface: #1b1e25;
+      --ink: #ece9df;
+      --muted: #988e7c;
+      --line: #32343d;
+      --accent: #e2984f;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15171c;
+    --surface: #1b1e25;
+    --ink: #ece9df;
+    --muted: #988e7c;
+    --line: #32343d;
+    --accent: #e2984f;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    padding: 2.5rem 1.25rem 3.5rem;
+  }
+
+  .page {
+    max-width: 880px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+
+  h1 {
+    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem);
+    font-weight: 600;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .intro {
+    max-width: 62ch;
+    color: var(--ink);
+    opacity: 0.88;
+    line-height: 1.55;
+    margin: 0;
+  }
+
+  .intro code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.92em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.05em 0.35em;
+  }
+
+  figure {
+    margin: 0.5rem 0 0;
+  }
+
+  .diagram-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    padding: 0.75rem 0.5rem;
+  }
+
+  svg.flow {
+    display: block;
+    width: 760px;
+    max-width: none;
+    height: auto;
+    color: var(--ink);
+    margin: 0 auto;
+  }
+
+  .lbl {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+  }
+
+  .lbl-mono {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+  }
+
+  figcaption {
+    margin-top: 0.85rem;
+    font-size: 0.92rem;
+    color: var(--muted);
+    line-height: 1.55;
+    max-width: 68ch;
+  }
+
+  figcaption strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  @media (max-width: 520px) {
+    body { padding: 1.75rem 1rem 3rem; }
+  }
+</style>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+
+<div class="page">
+  <div class="eyebrow">docker-compose.yml</div>
+  <h1>Monitoramento com Prometheus e Grafana (etapa 8)</h1>
+  <p class="intro">
+    Como a API, o Prometheus e o Grafana sobem juntos localmente (via
+    <code>docker compose up</code>) e se conectam sozinhos: o backend expõe
+    <code>/metrics</code>, o Prometheus faz scrape e armazena a série temporal, e o
+    Grafana já nasce com o datasource e o dashboard provisionados — nada criado na mão
+    pela UI.
+  </p>
+
+  <figure>
+    <div class="diagram-scroll">
+      <svg class="flow" viewBox="0 0 820 980" role="img" aria-label="Fluxograma do monitoramento. No topo, docker compose up sobe três serviços: backend, prometheus e grafana. O backend expõe GET /metrics com as métricas HTTP padrão do prometheus-fastapi-instrumentator (etapa 8.1) e o Counter de negócio evaluation_status_total, incrementado dentro de run_pipeline (etapa 8.2). O Prometheus, configurado por monitoring/prometheus/prometheus.yml, faz scrape desse endpoint a cada 15 segundos (etapa 8.3) e guarda a série temporal. Ao subir, o Grafana lê dois arquivos de provisionamento (etapa 8.4): datasource.yml, que cria sozinho o datasource Prometheus apontando pro serviço prometheus; e dashboards.yml, que carrega o dashboard JSON versionado no repositório. O resultado é o dashboard 'LLM Eval Webhook Hub' já pronto, sem precisar criar nada pela interface, com quatro painéis consultando o Prometheus: request rate, latência p95, taxa de erro HTTP e distribuição de status das avaliações ao longo do tempo.">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"></path>
+          </marker>
+        </defs>
+
+        <!-- N1 start -->
+        <rect x="190" y="20" width="440" height="54" rx="27" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="410" y="42" text-anchor="middle" class="lbl-mono" font-size="11">docker compose up</text>
+        <text x="410" y="58" text-anchor="middle" class="lbl" font-size="9" fill="var(--muted)">sobe backend + prometheus + grafana juntos, localmente</text>
+
+        <line x1="410" y1="74" x2="410" y2="106" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+
+        <!-- Divisor: 8.1 / 8.2 -->
+        <text x="410" y="100" text-anchor="middle" class="lbl-mono" font-size="9" fill="var(--muted)" letter-spacing="0.04em">BACKEND — ETAPAS 8.1 / 8.2</text>
+
+        <!-- N2 backend /metrics -->
+        <rect x="130" y="110" width="560" height="92" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="410" y="133" text-anchor="middle" class="lbl-mono" font-size="11">GET /metrics</text>
+        <text x="410" y="151" text-anchor="middle" class="lbl" font-size="8.5" fill="var(--muted)">prometheus-fastapi-instrumentator (8.1): http_requests_total,</text>
+        <text x="410" y="164" text-anchor="middle" class="lbl" font-size="8.5" fill="var(--muted)">http_request_duration_seconds — por handler/method/status</text>
+        <text x="410" y="182" text-anchor="middle" class="lbl-mono" font-size="8.5" fill="var(--muted)">evaluation_status_total{status} — Counter (8.2), incrementado</text>
+        <text x="410" y="195" text-anchor="middle" class="lbl" font-size="8.5" fill="var(--muted)">dentro de run_pipeline (webhook e reprocess, sem duplicar)</text>
+
+        <line x1="410" y1="202" x2="410" y2="242" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+
+        <!-- Divisor: 8.3 -->
+        <text x="410" y="238" text-anchor="middle" class="lbl-mono" font-size="9" fill="var(--muted)" letter-spacing="0.04em">PROMETHEUS — ETAPA 8.3</text>
+
+        <!-- N3 prometheus scrape -->
+        <rect x="130" y="252" width="560" height="74" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="410" y="275" text-anchor="middle" class="lbl" font-size="11.5">Prometheus faz scrape de /metrics a cada 15s</text>
+        <text x="410" y="292" text-anchor="middle" class="lbl-mono" font-size="8.5" fill="var(--muted)">monitoring/prometheus/prometheus.yml — target backend:8080</text>
+        <text x="410" y="307" text-anchor="middle" class="lbl" font-size="8.5" fill="var(--muted)">armazena a série temporal localmente</text>
+
+        <line x1="410" y1="326" x2="410" y2="366" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+
+        <!-- Divisor: 8.4 -->
+        <text x="410" y="362" text-anchor="middle" class="lbl-mono" font-size="9" fill="var(--muted)" letter-spacing="0.04em">GRAFANA — PROVISIONAMENTO AUTOMÁTICO (ETAPA 8.4)</text>
+
+        <!-- fan-out pro provisionamento -->
+        <line x1="300" y1="376" x2="230" y2="400" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+        <line x1="520" y1="376" x2="590" y2="400" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+
+        <!-- N4 datasource provisioning -->
+        <rect x="80" y="400" width="300" height="78" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="230" y="423" text-anchor="middle" class="lbl-mono" font-size="9.5">provisioning/datasources/</text>
+        <text x="230" y="438" text-anchor="middle" class="lbl-mono" font-size="9.5">datasource.yml</text>
+        <text x="230" y="456" text-anchor="middle" class="lbl" font-size="8" fill="var(--muted)">cria sozinho o datasource Prometheus</text>
+        <text x="230" y="469" text-anchor="middle" class="lbl" font-size="8" fill="var(--muted)">(uid: prometheus, isDefault: true)</text>
+
+        <!-- N5 dashboard provisioning -->
+        <rect x="440" y="400" width="300" height="78" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="590" y="423" text-anchor="middle" class="lbl-mono" font-size="9.5">provisioning/dashboards/</text>
+        <text x="590" y="438" text-anchor="middle" class="lbl-mono" font-size="9.5">dashboards.yml</text>
+        <text x="590" y="456" text-anchor="middle" class="lbl" font-size="8" fill="var(--muted)">carrega dashboards/llm-eval-webhook-hub.json</text>
+        <text x="590" y="469" text-anchor="middle" class="lbl" font-size="8" fill="var(--muted)">versionado no repositório</text>
+
+        <!-- convergência -->
+        <line x1="230" y1="478" x2="400" y2="516" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+        <line x1="590" y1="478" x2="420" y2="516" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+
+        <!-- N6 dashboard pronto -->
+        <rect x="150" y="520" width="520" height="62" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="410" y="546" text-anchor="middle" class="lbl" font-size="11.5" font-weight="500">Dashboard "LLM Eval Webhook Hub" já aparece pronto</text>
+        <text x="410" y="563" text-anchor="middle" class="lbl" font-size="8.5" fill="var(--muted)">sem criar nada pela interface do Grafana</text>
+
+        <line x1="410" y1="582" x2="410" y2="618" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+
+        <!-- fan-out pros 4 painéis -->
+        <line x1="410" y1="618" x2="230" y2="650" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+        <line x1="410" y1="618" x2="410" y2="650" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+        <line x1="410" y1="618" x2="410" y2="770" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+        <line x1="410" y1="618" x2="590" y2="650" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+
+        <!-- N7 painel 1: request rate -->
+        <rect x="100" y="650" width="260" height="100" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="230" y="673" text-anchor="middle" class="lbl" font-size="10.5" font-weight="500">Request rate</text>
+        <text x="230" y="692" text-anchor="middle" class="lbl-mono" font-size="7.8" fill="var(--muted)">sum(rate(http_requests_total</text>
+        <text x="230" y="704" text-anchor="middle" class="lbl-mono" font-size="7.8" fill="var(--muted)">[5m])) by (handler)</text>
+        <text x="230" y="724" text-anchor="middle" class="lbl" font-size="8" fill="var(--muted)">requisições/s por rota</text>
+
+        <!-- N8 painel 2: latência p95 -->
+        <rect x="460" y="650" width="260" height="100" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="590" y="673" text-anchor="middle" class="lbl" font-size="10.5" font-weight="500">Latência p95</text>
+        <text x="590" y="692" text-anchor="middle" class="lbl-mono" font-size="7.8" fill="var(--muted)">histogram_quantile(0.95,</text>
+        <text x="590" y="704" text-anchor="middle" class="lbl-mono" font-size="7.8" fill="var(--muted)">rate(..._duration_seconds_bucket))</text>
+        <text x="590" y="724" text-anchor="middle" class="lbl" font-size="8" fill="var(--muted)">percentil 95 de latência por rota</text>
+
+        <!-- N9 painel 3: taxa de erro -->
+        <rect x="100" y="770" width="260" height="100" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="230" y="793" text-anchor="middle" class="lbl" font-size="10.5" font-weight="500">Taxa de erro HTTP</text>
+        <text x="230" y="812" text-anchor="middle" class="lbl-mono" font-size="7.8" fill="var(--muted)">100 * rate(status=~"4xx|5xx")</text>
+        <text x="230" y="824" text-anchor="middle" class="lbl-mono" font-size="7.8" fill="var(--muted)">/ rate(total)</text>
+        <text x="230" y="844" text-anchor="middle" class="lbl" font-size="8" fill="var(--muted)">% de respostas 4xx/5xx no total</text>
+
+        <!-- N10 painel 4: distribuição status -->
+        <rect x="460" y="770" width="260" height="100" rx="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="590" y="793" text-anchor="middle" class="lbl" font-size="10.5" font-weight="500">Distribuição de status</text>
+        <text x="590" y="809" text-anchor="middle" class="lbl" font-size="8.5" fill="var(--muted)">das avaliações</text>
+        <text x="590" y="827" text-anchor="middle" class="lbl-mono" font-size="7.8" fill="var(--muted)">sum(rate(evaluation_status_total</text>
+        <text x="590" y="839" text-anchor="middle" class="lbl-mono" font-size="7.8" fill="var(--muted)">[5m])) by (status) — empilhado</text>
+
+        <!-- N11 end: contorna as caixas das filas 1/2 (margens fora de x=100..360 e x=460..720) -->
+        <polyline points="230,750 90,760 90,900 410,900" fill="none" stroke="currentColor" stroke-width="1.5"></polyline>
+        <polyline points="590,750 730,760 730,900 410,900" fill="none" stroke="currentColor" stroke-width="1.5"></polyline>
+        <line x1="410" y1="900" x2="410" y2="916" stroke="currentColor" stroke-width="1.5" marker-end="url(#arrow)"></line>
+
+        <rect x="150" y="920" width="520" height="54" rx="27" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"></rect>
+        <text x="410" y="943" text-anchor="middle" class="lbl" font-size="11" font-weight="500">Pronto pra demonstração/screenshot</text>
+        <text x="410" y="958" text-anchor="middle" class="lbl" font-size="8.5" fill="var(--muted)">tudo local — sem deploy real do Prometheus/Grafana</text>
+      </svg>
+    </div>
+    <figcaption>
+      Os dois arquivos de provisionamento do Grafana (<code>datasource.yml</code> e
+      <code>dashboards.yml</code>) são lidos uma vez, na inicialização do container — é
+      assim que o datasource e o dashboard aparecem prontos sem precisar configurar nada
+      pela interface. O <strong>Counter</strong> <code>evaluation_status_total</code>
+      (etapa 8.2) fica dentro de <code>run_pipeline</code> — um único ponto de
+      incremento, reaproveitado tanto pelo webhook quanto pelo reprocessamento, sem
+      duplicar contagem.
+    </figcaption>
+  </figure>
+</div>
